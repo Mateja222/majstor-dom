@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.db
+*.db-shm
+*.db-wal
+node_modules/
+uploads/
+uploads-private/
+# ostaci starih izgradnji sajta
+src/MajstorBooking.Api/wwwroot/assets/index-*
+src/MajstorBooking.Api/wwwroot/assets/*-normal-*
