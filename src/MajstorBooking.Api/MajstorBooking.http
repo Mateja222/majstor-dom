@@ -1,0 +1,106 @@
+@host = http://localhost:5080/api
+# Nalepite tokene iz odgovora na registraciju ili prijavu:
+@majstor = TOKEN_MAJSTORA
+@klijent = TOKEN_KLIJENTA
+# Budući datum koji je radni dan:
+@datum = 2027-01-11
+
+### 1. Registracija majstora
+POST {{host}}/auth/register/craftsman
+Content-Type: application/json
+
+{
+  "email": "pera@primer.rs", "password": "lozinka123",
+  "fullName": "Pera Perić", "phone": "0601234567",
+  "professionId": 1, "city": "Niš", "bio": "20 godina iskustva", "yearsOfExperience": 20
+}
+
+### 2. Registracija klijenta
+POST {{host}}/auth/register/client
+Content-Type: application/json
+
+{ "email": "ana@primer.rs", "password": "lozinka123", "fullName": "Ana Anić", "phone": "0647654321" }
+
+### Prijava
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "email": "pera@primer.rs", "password": "lozinka123" }
+
+### 3. Majstor dodaje uslugu
+POST {{host}}/me/craftsman/services
+Authorization: Bearer {{majstor}}
+Content-Type: application/json
+
+{ "name": "Zamena slavine", "durationMinutes": 90, "priceFrom": 3000 }
+
+### 4. Majstor menja radno vreme (dva intervala istog dana = pauza)
+PUT {{host}}/me/craftsman/working-hours
+Authorization: Bearer {{majstor}}
+Content-Type: application/json
+
+[
+  { "day": "Monday", "start": "08:00", "end": "12:00" },
+  { "day": "Monday", "start": "13:00", "end": "17:00" },
+  { "day": "Tuesday", "start": "08:00", "end": "16:00" }
+]
+
+### 5. Klijent traži majstora
+GET {{host}}/craftsmen?professionId=1&city=nis
+
+### 6. Slobodni termini
+GET {{host}}/craftsmen/1/availability?serviceId=1&from={{datum}}&days=7
+
+### 7. Klijent šalje zahtev
+POST {{host}}/requests
+Authorization: Bearer {{klijent}}
+Content-Type: application/json
+
+{
+  "craftsmanId": 1, "serviceId": 1, "startsAt": "{{datum}}T09:00:00",
+  "address": "Obrenovićeva 1, Niš", "description": "Curi slavina u kuhinji"
+}
+
+### 8. Majstor otvara razgovor
+POST {{host}}/requests/1/messages
+Authorization: Bearer {{majstor}}
+Content-Type: application/json
+
+{ "text": "Dobar dan, da li je slavina jednoručna?" }
+
+### 9. Klijent čita poruke
+GET {{host}}/requests/1/messages
+Authorization: Bearer {{klijent}}
+
+### 10a. Majstor odobrava
+POST {{host}}/requests/1/approve
+Authorization: Bearer {{majstor}}
+
+### 10b. ...ili odbija
+POST {{host}}/requests/1/reject
+Authorization: Bearer {{majstor}}
+Content-Type: application/json
+
+{ "reason": "Ne radim u tom delu grada" }
+
+### 10c. ...ili predlaže drugi termin
+POST {{host}}/requests/1/propose-time
+Authorization: Bearer {{majstor}}
+Content-Type: application/json
+
+{ "startsAt": "{{datum}}T13:00:00", "durationMinutes": 120, "message": "Može li popodne?" }
+
+### 11. Klijent prihvata predlog
+POST {{host}}/requests/1/accept-proposal
+Authorization: Bearer {{klijent}}
+
+### Kalendar majstora
+GET {{host}}/me/craftsman/calendar?from={{datum}}&to=2027-01-31
+Authorization: Bearer {{majstor}}
+
+### Klijent opisuje posao kog nema u ponudi
+POST {{host}}/requests/custom
+Authorization: Bearer {{klijent}}
+Content-Type: application/json
+
+{ "craftsmanId": 1, "title": "Popravka stare česme", "description": "Curi na spoju", "preferredDate": "{{datum}}", "address": "Obrenovićeva 12", "city": "Niš" }
